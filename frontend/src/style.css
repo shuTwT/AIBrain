@@ -2,7 +2,7 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-:root {
+@theme {
   --color-primary: #1E293B;
   --color-secondary: #334155;
   --color-cta: #22C55E;
@@ -10,6 +10,12 @@
   --color-text: #F8FAFC;
   --color-muted: #64748B;
   --color-border: rgba(255, 255, 255, 0.1);
+  
+  --font-family-sans: 'Inter', sans-serif;
+  
+  --color-dark: #0F172A;
+  --color-dark-light: #1E293B;
+  --color-dark-lighter: #334155;
 }
 
 body {
