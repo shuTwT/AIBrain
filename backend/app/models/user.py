@@ -1,7 +1,8 @@
+from datetime import datetime
 import enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.team import Team, TeamMember
     from app.models.knowledge_base import KBMember, KnowledgeBase
     from app.models.chat import ChatSession
+    from app.models.document import Document
 
 
 class AuthSource(str, enum.Enum):
@@ -39,7 +41,7 @@ class User(Base):
     auth_provider_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     system_role: Mapped[SystemRole] = mapped_column(String(16), nullable=False, default=SystemRole.MEMBER)
     status: Mapped[UserStatus] = mapped_column(String(16), nullable=False, default=UserStatus.ACTIVE)
-    last_login_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     team_memberships: Mapped[list["TeamMember"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     kb_memberships: Mapped[list["KBMember"]] = relationship(back_populates="user", cascade="all, delete-orphan")

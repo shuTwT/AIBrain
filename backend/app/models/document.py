@@ -31,7 +31,7 @@ class Document(Base):
     status: Mapped[DocumentStatus] = mapped_column(String(16), nullable=False, default=DocumentStatus.PENDING)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     uploaded_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=True)
-    metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    file_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     knowledge_base: Mapped["KnowledgeBase"] = relationship(back_populates="documents")
     uploaded_by_user: Mapped["User"] = relationship(back_populates="uploaded_documents")
