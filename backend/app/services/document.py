@@ -4,7 +4,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 from docx import Document as DocxDocument
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from openpyxl import load_workbook
 from pptx import Presentation
 from pypdf import PdfReader
