@@ -1,7 +1,7 @@
 import enum
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,7 +51,7 @@ class KnowledgeBase(Base):
 
 class KBMember(Base):
     __tablename__ = "kb_members"
-    __table_args__ = {"unique_constraint": ["knowledge_base_id", "user_id"]}
+    __table_args__ = (UniqueConstraint("knowledge_base_id", "user_id"),)
 
     knowledge_base_id: Mapped[str] = mapped_column(ForeignKey("knowledge_bases.id"), nullable=False, index=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
