@@ -29,22 +29,22 @@ export function createSSEConnection(
 
 export async function streamChat(
   sessionId: string,
-  question: string,
+  content: string,
   onChunk: (chunk: string) => void,
-  onComplete: () => void,
+  onComplete: (sources?: any[]) => void,
   onError: (error: any) => void
 ): Promise<void> {
   const token = localStorage.getItem('token')
   const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
   try {
-    const response = await fetch(`${baseUrl}/chat/sessions/${sessionId}/query`, {
+    const response = await fetch(`${baseUrl}/chat/sessions/${sessionId}/messages`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: token ? `Bearer ${token}` : '',
       },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ content }),
     })
 
     if (!response.ok) {
@@ -55,21 +55,48 @@ export async function streamChat(
     if (!reader) return
 
     const decoder = new TextDecoder()
+    let buffer = ''
 
     while (true) {
       const { done, value } = await reader.read()
-      if (done) break
+      if (done) {
+        if (buffer.trim()) {
+          for (const line of buffer.split('\n')) {
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6)
+              try {
+                const parsed = JSON.parse(data)
+                if (parsed.done) {
+                  onComplete(parsed.sources)
+                } else if (parsed.content) {
+                  onChunk(parsed.content)
+                }
+              } catch {
+              }
+            }
+          }
+        }
+        break
+      }
 
-      const chunk = decoder.decode(value, { stream: true })
-      const lines = chunk.split('\n')
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
 
       for (const line of lines) {
         if (line.startsWith('data: ')) {
           const data = line.slice(6)
-          if (data === '[DONE]') {
-            onComplete()
-          } else {
-            onChunk(data)
+          try {
+            const parsed = JSON.parse(data)
+            if (parsed.done) {
+              onComplete(parsed.sources)
+            } else if (parsed.error) {
+              onError(new Error(parsed.error))
+            } else if (parsed.content) {
+              onChunk(parsed.content)
+            }
+          } catch {
+            // ignore parse errors
           }
         }
       }

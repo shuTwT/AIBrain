@@ -14,7 +14,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function setUser(userData: any) {
     user.value = userData
-    localStorage.setItem('userRole', userData.role || 'user')
+    localStorage.setItem('userRole', userData.systemRole || 'user')
   }
 
   function logout() {
