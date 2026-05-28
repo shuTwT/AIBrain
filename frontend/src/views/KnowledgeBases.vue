@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
 import { knowledgeBasesApi } from '@/api'
-import { Plus, Database, Settings, Trash2 } from 'lucide-vue-next'
+import type { KnowledgeBase, KnowledgeBaseForm } from '@/types'
+import { Plus, Search, BookOpen, FileText, Users, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
-interface KnowledgeBase {
-  id: string
-  name: string
-  description: string
-  document_count: number
-  embedding_model: string
-  created_at: string
-}
+const router = useRouter()
 
 const knowledgeBases = ref<KnowledgeBase[]>([])
 const loading = ref(true)
+const searchQuery = ref('')
 const showModal = ref(false)
 const editingKb = ref<KnowledgeBase | null>(null)
+const page = ref(1)
+const pageSize = ref(5)
+const total = ref(0)
 
-const form = ref({
+const totalPages = computed(() => Math.ceil(total.value / pageSize.value) || 1)
+
+const form = ref<KnowledgeBaseForm>({
   name: '',
   description: '',
   embedding_model: 'Qwen/Qwen3-Embedding-8B',
@@ -31,22 +33,26 @@ onMounted(async () => {
 
 async function loadKnowledgeBases() {
   try {
-    const response = await knowledgeBasesApi.list()
-    knowledgeBases.value = response.data
-  } catch (error) {
-    console.error('Failed to load knowledge bases:', error)
+    const response = await knowledgeBasesApi.list(page.value, pageSize.value)
+    const data = response.data.data || response.data
+    knowledgeBases.value = (data.items || data) as KnowledgeBase[]
+    total.value = data.total || 0
+  } catch (err) {
+    console.error('Failed to load knowledge bases:', err)
   } finally {
     loading.value = false
   }
 }
 
+function goToPage(p: number) {
+  page.value = p
+  loading.value = true
+  loadKnowledgeBases()
+}
+
 function openCreateModal() {
   editingKb.value = null
-  form.value = {
-    name: '',
-    description: '',
-    embedding_model: 'Qwen/Qwen3-Embedding-8B',
-  }
+  form.value = { name: '', description: '', embedding_model: 'Qwen/Qwen3-Embedding-8B' }
   showModal.value = true
 }
 
@@ -69,8 +75,8 @@ async function handleSubmit() {
     }
     showModal.value = false
     await loadKnowledgeBases()
-  } catch (error) {
-    console.error('Failed to save knowledge base:', error)
+  } catch (err) {
+    console.error('Failed to save knowledge base:', err)
   }
 }
 
@@ -79,58 +85,126 @@ async function handleDelete(id: string) {
     try {
       await knowledgeBasesApi.delete(id)
       await loadKnowledgeBases()
-    } catch (error) {
-      console.error('Failed to delete knowledge base:', error)
+    } catch (err) {
+      console.error('Failed to delete knowledge base:', err)
     }
   }
+}
+
+function enterKnowledgeBase(id: string) {
+  router.push(`/knowledge-bases/${id}/documents`)
 }
 </script>
 
 <template>
   <AppLayout>
     <div class="page-header">
-      <h2 class="page-title">知识库管理</h2>
-      <Button @click="openCreateModal">
-        <Plus :size="16" />
-        创建知识库
-      </Button>
+      <h1 class="page-title">知识库管理</h1>
+      <div class="header-actions">
+        <button class="create-btn" @click="openCreateModal">
+          <Plus :size="16" />
+          创建知识库
+        </button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <Search :size="16" class="search-icon" />
+      <input
+        v-model="searchQuery"
+        type="text"
+        placeholder="搜索知识库..."
+      />
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
 
+    <div v-else-if="knowledgeBases.length === 0" class="empty-state">
+      <BookOpen :size="48" class="empty-icon" />
+      <p class="empty-text">暂无知识库</p>
+      <p class="empty-desc">点击上方"创建知识库"按钮开始</p>
+    </div>
+
     <div v-else class="kb-grid">
-      <RouterLink
+      <div
         v-for="kb in knowledgeBases"
         :key="kb.id"
-        :to="`/knowledge-bases/${kb.id}/documents`"
         class="kb-card"
+        :class="{ archived: kb.status === 'archived' }"
       >
-        <div class="kb-header">
-          <Database :size="24" class="kb-icon" />
-          <h3 class="kb-name">{{ kb.name }}</h3>
-        </div>
-        <p class="kb-description">{{ kb.description || '暂无描述' }}</p>
-        <div class="kb-meta">
-          <span class="kb-count">{{ kb.document_count }} 文档</span>
-          <span class="kb-model">{{ kb.embedding_model }}</span>
-        </div>
-        <div class="kb-actions">
-          <button class="action-btn" @click.prevent="openEditModal(kb)">
-            <Settings :size="16" />
-          </button>
-          <button
-            class="action-btn delete-btn"
-            @click.prevent="handleDelete(kb.id)"
-          >
-            <Trash2 :size="16" />
-          </button>
-        </div>
-      </RouterLink>
+        <span class="kb-card-status" :class="kb.status || 'active'">
+          {{ kb.status === 'archived' ? 'archived' : 'active' }}
+        </span>
 
-      <div v-if="knowledgeBases.length === 0" class="empty-state">
-        <Database :size="48" class="empty-icon" />
-        <p class="empty-text">暂无知识库，点击上方按钮创建</p>
+        <div class="kb-card-icon">
+          <BookOpen :size="24" />
+        </div>
+
+        <div class="kb-card-name">{{ kb.name }}</div>
+        <div class="kb-card-desc">{{ kb.description || '暂无描述' }}</div>
+
+        <div class="kb-card-stats">
+          <div class="kb-stat">
+            <FileText :size="14" class="kb-stat-icon" />
+            <span class="kb-stat-value">{{ kb.document_count }}</span>
+            <span class="kb-stat-label">文档</span>
+          </div>
+          <div class="kb-stat">
+            <Users :size="14" class="kb-stat-icon" />
+            <span class="kb-stat-value">{{ kb.member_count ?? '-' }}</span>
+            <span class="kb-stat-label">成员</span>
+          </div>
+        </div>
+
+        <div class="kb-card-actions">
+          <button class="kb-action-btn primary" @click="enterKnowledgeBase(kb.id)">
+            进入
+          </button>
+          <button class="kb-action-btn secondary" @click="openEditModal(kb)">
+            编辑
+          </button>
+          <button v-if="kb.status === 'archived'" class="kb-action-btn secondary" @click="handleDelete(kb.id)">
+            删除
+          </button>
+        </div>
       </div>
+    </div>
+
+    <div v-if="!loading && total > 0" class="pagination">
+      <button
+        class="pagination-btn"
+        :disabled="page === 1"
+        @click="goToPage(page - 1)"
+      >
+        <ChevronLeft :size="16" />
+      </button>
+
+      <template v-for="p in totalPages" :key="p">
+        <button
+          v-if="p === 1 || p === totalPages || Math.abs(p - page) <= 2"
+          class="pagination-btn"
+          :class="{ active: p === page }"
+          @click="goToPage(p)"
+        >
+          {{ p }}
+        </button>
+        <span
+          v-else-if="p === 2 || p === totalPages - 1"
+          class="pagination-ellipsis"
+        >...</span>
+      </template>
+
+      <button
+        class="pagination-btn"
+        :disabled="page === totalPages"
+        @click="goToPage(page + 1)"
+      >
+        <ChevronRight :size="16" />
+      </button>
+
+      <span class="pagination-info">
+        共 <strong>{{ total }}</strong> 条，每页 <strong>{{ pageSize }}</strong> 条
+      </span>
     </div>
 
     <div v-if="showModal" class="modal-overlay" @click="showModal = false">
@@ -141,10 +215,9 @@ async function handleDelete(id: string) {
         <form @submit.prevent="handleSubmit" class="modal-form">
           <div class="form-group">
             <label class="form-label">名称</label>
-            <input
+            <Input
               v-model="form.name"
               type="text"
-              class="form-input"
               placeholder="输入知识库名称"
               required
             />
@@ -153,24 +226,20 @@ async function handleDelete(id: string) {
             <label class="form-label">描述</label>
             <textarea
               v-model="form.description"
-              class="form-input form-textarea"
+              class="form-textarea"
               placeholder="输入知识库描述"
             />
           </div>
           <div class="form-group">
             <label class="form-label">Embedding 模型</label>
-            <select v-model="form.embedding_model" class="form-input">
+            <select v-model="form.embedding_model" class="form-select" :disabled="!!editingKb">
               <option>Qwen/Qwen3-Embedding-8B</option>
               <option>text-embedding-ada-002</option>
             </select>
           </div>
           <div class="modal-actions">
-            <Button variant="outline" @click="showModal = false">
-              取消
-            </Button>
-            <Button type="submit">
-              {{ editingKb ? '保存' : '创建' }}
-            </Button>
+            <Button variant="outline" @click="showModal = false">取消</Button>
+            <Button type="submit">{{ editingKb ? '保存' : '创建' }}</Button>
           </div>
         </form>
       </div>
@@ -181,15 +250,74 @@ async function handleDelete(id: string) {
 <style scoped>
 .page-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 24px;
 }
 
 .page-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
   color: #F8FAFC;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.create-btn {
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  color: #0F172A;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  border: none;
+  transition: all 200ms ease;
+}
+
+.create-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+.search-bar {
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.search-bar input {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px 16px 12px 44px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #F8FAFC;
+  font-size: 15px;
+  transition: border-color 200ms ease;
+}
+
+.search-bar input:focus {
+  border-color: #22C55E;
+  outline: none;
+}
+
+.search-bar input::placeholder {
+  color: #64748B;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748B;
 }
 
 .loading {
@@ -202,84 +330,144 @@ async function handleDelete(id: string) {
 
 .kb-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
 }
 
 .kb-card {
-  background: rgba(255, 255, 255, 0.05);
+  background: #1E293B;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  padding: 24px;
+  padding: 20px;
   cursor: pointer;
   transition: all 200ms ease;
-  text-decoration: none;
+  position: relative;
 }
 
 .kb-card:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(34, 197, 94, 0.3);
+  border-color: #22C55E;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
-.kb-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+.kb-card.archived {
+  opacity: 0.6;
 }
 
-.kb-icon {
+.kb-card.archived:hover {
+  opacity: 0.8;
+}
+
+.kb-card-status {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.kb-card-status.active {
+  background: rgba(34, 197, 94, 0.15);
   color: #22C55E;
 }
 
-.kb-name {
-  font-size: 18px;
-  font-weight: 600;
-  color: #F8FAFC;
+.kb-card-status.archived {
+  background: rgba(100, 116, 139, 0.2);
+  color: #94A3B8;
 }
 
-.kb-description {
-  font-size: 14px;
-  color: #64748B;
+.kb-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  color: #22C55E;
+}
+
+.kb-card-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #F8FAFC;
+  margin-bottom: 4px;
+}
+
+.kb-card-desc {
+  font-size: 13px;
+  color: #94A3B8;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin-bottom: 16px;
 }
 
-.kb-meta {
+.kb-card-stats {
   display: flex;
   gap: 16px;
+  margin-bottom: 16px;
+}
+
+.kb-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kb-stat-icon {
+  color: #64748B;
+}
+
+.kb-stat-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #F8FAFC;
+}
+
+.kb-stat-label {
   font-size: 12px;
   color: #64748B;
 }
 
-.kb-actions {
+.kb-card-actions {
   display: flex;
   gap: 8px;
-  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.action-btn {
-  padding: 8px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #64748B;
-  cursor: pointer;
-  transition: all 150ms ease;
+.kb-action-btn {
+  padding: 8px 16px;
   border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  transition: all 150ms ease;
 }
 
-.action-btn:hover {
+.kb-action-btn.primary {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22C55E;
+}
+
+.kb-action-btn.primary:hover {
+  background: rgba(34, 197, 94, 0.25);
+}
+
+.kb-action-btn.secondary {
   background: rgba(255, 255, 255, 0.05);
-  color: #F8FAFC;
+  color: #94A3B8;
 }
 
-.delete-btn:hover {
-  color: #EF4444;
-  border-color: #EF4444;
+.kb-action-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #F8FAFC;
 }
 
 .empty-state {
@@ -287,8 +475,9 @@ async function handleDelete(id: string) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 64px;
+  gap: 8px;
+  padding: 128px 24px;
+  min-height: 400px;
 }
 
 .empty-icon {
@@ -296,6 +485,11 @@ async function handleDelete(id: string) {
 }
 
 .empty-text {
+  font-size: 16px;
+  color: #F8FAFC;
+}
+
+.empty-desc {
   font-size: 14px;
   color: #64748B;
 }
@@ -318,7 +512,7 @@ async function handleDelete(id: string) {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 32px;
-  width: 400px;
+  width: 440px;
   max-width: 90%;
 }
 
@@ -347,7 +541,24 @@ async function handleDelete(id: string) {
   color: #F8FAFC;
 }
 
-.form-input {
+.form-textarea {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #F8FAFC;
+  font-size: 14px;
+  resize: vertical;
+  min-height: 80px;
+  font-family: inherit;
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: #22C55E;
+}
+
+.form-select {
   padding: 12px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -356,14 +567,14 @@ async function handleDelete(id: string) {
   font-size: 14px;
 }
 
-.form-input:focus {
-  outline: none;
-  border-color: #22C55E;
+.form-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.form-textarea {
-  min-height: 80px;
-  resize: vertical;
+.form-select:focus {
+  outline: none;
+  border-color: #22C55E;
 }
 
 .modal-actions {
@@ -372,15 +583,61 @@ async function handleDelete(id: string) {
   justify-content: flex-end;
 }
 
-@media (max-width: 1024px) {
-  .kb-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-@media (max-width: 768px) {
-  .kb-grid {
-    grid-template-columns: 1fr;
-  }
+.pagination-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #64748B;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 150ms ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #F8FAFC;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination-btn.active {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: #22C55E;
+  color: #22C55E;
+}
+
+.pagination-ellipsis {
+  color: #64748B;
+  padding: 0 8px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #64748B;
+  margin-left: 16px;
+}
+
+.pagination-info strong {
+  color: #F8FAFC;
 }
 </style>
