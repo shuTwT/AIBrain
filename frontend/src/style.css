@@ -11,11 +11,19 @@
   --color-muted: #64748B;
   --color-border: rgba(255, 255, 255, 0.1);
   
-  --font-family-sans: 'Inter', sans-serif;
-  
   --color-dark: #0F172A;
   --color-dark-light: #1E293B;
   --color-dark-lighter: #334155;
+  
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+  
+  --font-family-sans: 'Inter', sans-serif;
+  
+  --shadow-card: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-card-hover: 0 10px 15px rgba(0, 0, 0, 0.2);
 }
 
 body {
