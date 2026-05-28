@@ -1,27 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import 'tailwindcss';
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @theme {
-  --color-primary: #1E293B;
-  --color-secondary: #334155;
-  --color-cta: #22C55E;
+  /* shadcn-vue semantic colors — dark theme matching design-preview */
   --color-background: #0F172A;
-  --color-text: #F8FAFC;
-  --color-muted: #64748B;
+  --color-foreground: #F8FAFC;
+  --color-card: #1E293B;
+  --color-card-foreground: #F8FAFC;
+  --color-popover: #1E293B;
+  --color-popover-foreground: #F8FAFC;
+  --color-primary: #22C55E;
+  --color-primary-foreground: #0F172A;
+  --color-secondary: #334155;
+  --color-secondary-foreground: #F8FAFC;
+  --color-muted: #1E293B;
+  --color-muted-foreground: #64748B;
+  --color-accent: #22C55E;
+  --color-accent-foreground: #F8FAFC;
+  --color-destructive: #EF4444;
+  --color-destructive-foreground: #F8FAFC;
   --color-border: rgba(255, 255, 255, 0.1);
-  
+  --color-input: rgba(255, 255, 255, 0.05);
+  --color-ring: #22C55E;
+  --radius: 0.625rem;
+
+  /* Legacy custom aliases */
+  --color-cta: #22C55E;
+  --color-text: #F8FAFC;
   --color-dark: #0F172A;
   --color-dark-light: #1E293B;
   --color-dark-lighter: #334155;
-  
   --color-success: #22C55E;
   --color-warning: #F59E0B;
   --color-error: #EF4444;
   --color-info: #3B82F6;
-  
+
   --font-family-sans: 'Inter', sans-serif;
-  
+
   --shadow-card: 0 4px 6px rgba(0, 0, 0, 0.1);
   --shadow-card-hover: 0 10px 15px rgba(0, 0, 0, 0.2);
 }

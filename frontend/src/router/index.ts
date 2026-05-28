@@ -45,6 +45,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '团队管理', requiresAdmin: true },
   },
   {
+    path: '/settings',
+    name: 'Settings',
+    component: () => import('@/views/Settings.vue'),
+    meta: { title: '系统配置', requiresAdmin: true },
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/Login.vue'),

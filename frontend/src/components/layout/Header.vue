@@ -8,7 +8,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 
 const pageTitle = computed(() => route.meta.title || 'RAG 知识库')
-const userName = computed(() => authStore.user?.name || '用户')
+const userName = computed(() => authStore.user?.displayName || authStore.user?.username || '用户')
 </script>
 
 <template>

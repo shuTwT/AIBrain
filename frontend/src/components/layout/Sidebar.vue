@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Users,
   Building2,
+  Settings as SettingsIcon,
   LogOut,
 } from 'lucide-vue-next'
 
@@ -24,6 +25,7 @@ const navItems = [
 const adminNavItems = [
   { path: '/users', name: '用户管理', icon: Users },
   { path: '/teams', name: '团队管理', icon: Building2 },
+  { path: '/settings', name: '系统配置', icon: SettingsIcon },
 ]
 
 const isAdmin = computed(() => localStorage.getItem('userRole') === 'admin')
