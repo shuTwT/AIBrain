@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能问答 - RAG Knowledge Base</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --color-primary: #1E293B;
+      --color-secondary: #334155;
+      --color-cta: #22C55E;
+      --color-background: #0F172A;
+      --color-text: #F8FAFC;
+      --color-muted: #64748B;
+      --color-border: rgba(255, 255, 255, 0.1);
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--color-background);
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+    }
+    
+    .chat-sidebar {
+      width: 280px;
+      background: #0F172A;
+      border-right: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-cta);
+      margin-bottom: 16px;
+    }
+    
+    .sidebar-search {
+      position: relative;
+    }
+    
+    .sidebar-search input {
+      width: 100%;
+      padding: 10px 12px 10px 36px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      color: var(--color-text);
+      font-size: 14px;
+    }
+    
+    .sidebar-search input::placeholder {
+      color: var(--color-muted);
+    }
+    
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--color-muted);
+    }
+    
+    .new-chat-btn {
+      margin: 12px 16px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      color: #0F172A;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    
+    .new-chat-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+    }
+    
+    .conversation-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    
+    .conversation-group {
+      margin-bottom: 16px;
+    }
+    
+    .conversation-group-title {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-muted);
+      text-transform: uppercase;
+    }
+    
+    .conversation-item {
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 200ms ease;
+    }
+    
+    .conversation-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .conversation-item.active {
+      background: rgba(34, 197, 94, 0.1);
+      border-left: 2px solid var(--color-cta);
+    }
+    
+    .conversation-title {
+      flex: 1;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .conversation-time {
+      font-size: 12px;
+      color: var(--color-muted);
+    }
+    
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .kb-selector {
+      padding: 16px 24px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .kb-selector-label {
+      font-size: 12px;
+      color: var(--color-muted);
+    }
+    
+    .kb-selector-btn {
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      color: var(--color-text);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .kb-selector-btn:hover {
+      border-color: var(--color-cta);
+    }
+    
+    .kb-selected-tags {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .kb-tag {
+      padding: 4px 12px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--color-cta);
+      font-size: 12px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .message-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    
+    .message-user {
+      display: flex;
+      justify-content: flex-end;
+    }
+    
+    .message-user-content {
+      max-width: 70%;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      color: #0F172A;
+      border-radius: 16px 16px 4px 16px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    
+    .message-assistant {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .message-avatar {
+      width: 36px;
+      height: 36px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 2px solid var(--color-cta);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-cta);
+      flex-shrink: 0;
+    }
+    
+    .message-assistant-content {
+      max-width: 80%;
+      padding: 16px 20px;
+      background: #1E293B;
+      border: 1px solid var(--color-border);
+      border-radius: 16px 16px 16px 4px;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    
+    .streaming-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background: var(--color-cta);
+      margin-left: 2px;
+      animation: blink 1s step-end infinite;
+    }
+    
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+    
+    .sources-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-border);
+    }
+    
+    .sources-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--color-muted);
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    
+    .sources-count {
+      background: rgba(34, 197, 94, 0.1);
+      color: var(--color-cta);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+    
+    .source-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 200ms ease;
+    }
+    
+    .source-card:hover {
+      border-color: var(--color-cta);
+      background: rgba(34, 197, 94, 0.05);
+    }
+    
+    .source-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text);
+      margin-bottom: 4px;
+    }
+    
+    .source-preview {
+      font-size: 13px;
+      color: #94A3B8;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .input-area {
+      padding: 16px 24px 24px;
+      background: linear-gradient(to top, #0F172A 0%, transparent 100%);
+    }
+    
+    .input-container {
+      position: relative;
+      background: #1E293B;
+      border: 1px solid var(--color-border);
+      border-radius: 16px;
+      transition: border-color 200ms ease;
+    }
+    
+    .input-container:focus-within {
+      border-color: var(--color-cta);
+    }
+    
+    .input-textarea {
+      width: 100%;
+      min-height: 52px;
+      max-height: 200px;
+      padding: 14px 16px;
+      padding-right: 60px;
+      background: transparent;
+      border: none;
+      color: var(--color-text);
+      font-size: 15px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+    }
+    
+    .input-textarea::placeholder {
+      color: var(--color-muted);
+    }
+    
+    .input-send-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 40px;
+      height: 40px;
+      background: var(--color-cta);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0F172A;
+      cursor: pointer;
+      transition: all 200ms ease;
+    }
+    
+    .input-send-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+    }
+    
+    .input-hint {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 16px 0;
+      font-size: 12px;
+      color: var(--color-muted);
+    }
+    
+    .input-hint-key kbd {
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      font-family: inherit;
+    }
+    
+    @media (max-width: 768px) {
+      .chat-sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="chat-sidebar">
+    <div class="sidebar-header">
+      <div class="logo">RAG KB</div>
+      <div class="sidebar-search">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" placeholder="搜索对话...">
+      </div>
+    </div>
+    
+    <div class="new-chat-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      新对话
+    </div>
+    
+    <div class="conversation-list">
+      <div class="conversation-group">
+        <div class="conversation-group-title">今天</div>
+        <div class="conversation-item active">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="conversation-title">如何申请年假？</span>
+        </div>
+        <div class="conversation-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="conversation-title">产品功能特性查询</span>
+        </div>
+      </div>
+      <div class="conversation-group">
+        <div class="conversation-group-title">昨天</div>
+        <div class="conversation-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="conversation-title">报销流程咨询</span>
+        </div>
+        <div class="conversation-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="conversation-title">API接口文档查询</span>
+        </div>
+      </div>
+      <div class="conversation-group">
+        <div class="conversation-group-title">更早</div>
+        <div class="conversation-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="conversation-title">新员工入职材料</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="chat-main">
+    <div class="kb-selector">
+      <span class="kb-selector-label">知识库:</span>
+      <div class="kb-selected-tags">
+        <span class="kb-tag">
+          产品文档
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </span>
+        <span class="kb-tag">
+          员工手册
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </span>
+      </div>
+    </div>
+
+    <div class="message-area">
+      <div class="message-user">
+        <div class="message-user-content">
+          如何申请年假？需要提前多久提交申请？
+        </div>
+      </div>
+      
+      <div class="message-assistant">
+        <div class="message-avatar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 8V4H8"/>
+            <rect width="16" height="12" x="4" y="8" rx="2"/>
+            <path d="M2 14h2"/>
+            <path d="M20 14h2"/>
+            <path d="M15 13v2"/>
+            <path d="M9 13v2"/>
+          </svg>
+        </div>
+        <div class="message-assistant-content">
+          <p>根据员工手册的规定，年假申请流程如下：</p>
+          <p style="margin-top: 12px;"><strong>1. 提前时间要求：</strong></p>
+          <ul style="margin-left: 20px; margin-top: 8px;">
+            <li>年假需提前<strong>5个工作日</strong>提交申请</li>
+            <li>3天以内的年假可提前3个工作日申请</li>
+          </ul>
+          <p style="margin-top: 12px;"><strong>2. 申请流程：</strong></p>
+          <ol style="margin-left: 20px; margin-top: 8px;">
+            <li>登录OA系统 → 审批中心 → 年假申请</li>
+            <li>填写请假时间、事由</li>
+            <li>提交至直属领导审批</li>
+          </ol>
+          <p style="margin-top: 12px;"><strong>3. 注意事项：</strong></p>
+          <ul style="margin-left: 20px; margin-top: 8px;">
+            <li>年假不可拆分超过3次</li>
+            <li>跨部门协作期间需提前协调</li>
+          </ul>
+          <span class="streaming-cursor"></span>
+          
+          <div class="sources-section">
+            <div class="sources-header">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              来源引用
+              <span class="sources-count">2</span>
+            </div>
+            <div class="source-card">
+              <div class="source-name">📄 员工手册.pdf</div>
+              <div class="source-preview">第三章 假期管理 第三条 年假申请 1. 员工申请年假应提前5个工作日通过OA系统提交...</div>
+            </div>
+            <div class="source-card">
+              <div class="source-name">📄 OA系统操作指南.docx</div>
+              <div class="source-preview">请假审批流程：登录系统 → 审批中心 → 选择假期类型 → 填写申请...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-container">
+        <textarea class="input-textarea" placeholder="输入您的问题..." rows="1"></textarea>
+        <div class="input-send-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </div>
+      </div>
+      <div class="input-hint">
+        <span class="input-hint-key"><kbd>Enter</kbd> 发送，<kbd>Shift+Enter</kbd> 换行</span>
+        <span>支持追问</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
