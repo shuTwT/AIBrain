@@ -17,6 +17,16 @@ export default [
       parserOptions: {
         parser: tseslint.parser,
       },
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        Event: 'readonly',
+        HTMLInputElement: 'readonly',
+        HTMLElement: 'readonly',
+        console: 'readonly',
+        localStorage: 'readonly',
+        fetch: 'readonly',
+      },
     },
   },
   {
