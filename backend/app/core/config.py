@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     max_file_size_mb: int = 100
     max_batch_upload_count: int = 20
 
+    # Default admin user (auto-created on startup)
+    default_admin_username: str = "admin"
+    default_admin_password: str = "admin123"
+
     @property
     def max_file_size_bytes(self) -> int:
         return self.max_file_size_mb * 1024 * 1024

@@ -113,10 +113,17 @@ async def local_login(
     refresh_token = create_refresh_token({"sub": str(user.id)})
 
     return success(
-        data=TokenResponse(
-            access_token=access_token,
-            refresh_token=refresh_token,
-        ).model_dump()
+        data={
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
+            "user": {
+                "id": str(user.id),
+                "username": user.username,
+                "display_name": user.display_name,
+                "role": user.system_role,
+            },
+        }
     )
 
 

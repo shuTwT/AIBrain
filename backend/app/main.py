@@ -3,10 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import logging
+
 from app.core.config import get_settings
 from app.core.database import engine
 from app.models import Base
+from app.seed import seed_admin
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
@@ -14,7 +18,11 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    await seed_admin()
+
     yield
+
     await engine.dispose()
 
 
