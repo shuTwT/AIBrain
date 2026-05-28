@@ -1,9 +1,45 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
+import { cva, type VariantProps } from 'class-variance-authority'
+
+const buttonVariants = cva(
+  'inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  {
+    variants: {
+      variant: {
+        default:
+          'bg-primary text-primary-foreground hover:opacity-90 hover:-translate-y-px shadow-sm',
+        destructive:
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        outline:
+          'border border-border bg-transparent hover:bg-foreground/5',
+        secondary:
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        ghost:
+          'hover:bg-foreground/5',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-10 px-4 py-2',
+        sm: 'h-9 rounded-md px-3 text-xs',
+        lg: 'h-12 rounded-lg px-8 text-base',
+        icon: 'h-10 w-10',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'default',
+    },
+  },
+)
+
+type ButtonVariants = VariantProps<typeof buttonVariants>
 
 interface Props {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
-  size?: 'default' | 'sm' | 'lg' | 'icon'
+  variant?: ButtonVariants['variant']
+  size?: ButtonVariants['size']
+  class?: HTMLAttributes['class']
   disabled?: boolean
   loading?: boolean
 }
@@ -11,54 +47,36 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   variant: 'default',
   size: 'default',
-  disabled: false,
-  loading: false,
-})
-
-const buttonClasses = computed(() => {
-  const base = 'inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer'
-
-  const variants = {
-    default: 'bg-[#22C55E] text-white hover:bg-[#16A34A]',
-    destructive: 'bg-red-600 text-white hover:bg-red-700',
-    outline: 'border border-[rgba(255,255,255,0.1)] bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]',
-    secondary: 'bg-[#334155] text-[#F8FAFC] hover:bg-[#475569]',
-    ghost: 'hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]',
-    link: 'text-[#22C55E] underline-offset-4 hover:underline',
-  }
-
-  const sizes = {
-    default: 'h-10 px-4 py-2 text-sm',
-    sm: 'h-9 px-3 text-xs',
-    lg: 'h-11 px-8 text-base',
-    icon: 'h-10 w-10',
-  }
-
-  return `${base} ${variants[props.variant]} ${sizes[props.size]}`
+  class: undefined,
 })
 </script>
 
 <template>
-  <button :class="buttonClasses" :disabled="disabled || loading">
-    <span v-if="loading" class="loading-spinner" />
+  <button
+    :class="cn(buttonVariants({ variant, size }), props.class)"
+    :disabled="disabled || loading"
+  >
+    <svg
+      v-if="loading"
+      class="mr-2 h-4 w-4 animate-spin"
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <circle
+        class="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        stroke-width="4"
+      />
+      <path
+        class="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+      />
+    </svg>
     <slot />
   </button>
 </template>
-
-<style scoped>
-.loading-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid transparent;
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  margin-right: 8px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-</style>

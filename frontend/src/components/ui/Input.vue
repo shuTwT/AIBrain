@@ -1,34 +1,26 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
 
 interface Props {
   type?: 'text' | 'password' | 'email' | 'number'
   placeholder?: string
   disabled?: boolean
-  error?: string
   modelValue?: string | number
+  class?: HTMLAttributes['class']
 }
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'text',
   placeholder: '',
   disabled: false,
-  error: '',
   modelValue: '',
+  class: undefined,
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | number]
 }>()
-
-const inputClasses = computed(() => {
-  const base =
-    'w-full px-3 py-2 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-md text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#22C55E] focus:border-transparent transition-colors'
-
-  const errorClass = props.error ? 'border-red-500 focus:ring-red-500' : ''
-
-  return `${base} ${errorClass}`
-})
 
 function handleInput(event: Event) {
   const target = event.target as HTMLInputElement
@@ -37,28 +29,20 @@ function handleInput(event: Event) {
 </script>
 
 <template>
-  <div class="input-wrapper">
-    <input
-      :type="type"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      :class="inputClasses"
-      :value="modelValue"
-      @input="handleInput"
-    />
-    <p v-if="error" class="error-message">{{ error }}</p>
-  </div>
+  <input
+    :type="type"
+    :placeholder="placeholder"
+    :disabled="disabled"
+    :value="modelValue"
+    :class="
+      cn(
+        'flex h-10 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground',
+        'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0 focus:border-transparent',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+        'transition-colors duration-200',
+        props.class,
+      )
+    "
+    @input="handleInput"
+  />
 </template>
-
-<style scoped>
-.input-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.error-message {
-  font-size: 12px;
-  color: #EF4444;
-}
-</style>
